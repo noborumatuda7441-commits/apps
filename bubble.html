@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>さわって わろう</title>
+<style>
+/* VOICE: やさしく、しずか。文字は最小限、ひらがな。
+   IDEA: 鏡の前でシャボン玉あそび。
+   PICTURE: 自分の姿の上にうかぶ、大きくてやわらかいシャボン玉。
+   COLOUR and TYPE: 空色の地、白い光、ごほうびだけオレンジ。丸ゴシック。
+   LAYOUT: 全画面。上に進み具合、右上に先生用、左下に「おしまい」。位置は毎回同じ。 */
+:root{--sky:#dff1fb;--ink:#23415a;--accent:#ff9f43;--soft:#5aa9d6}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--sky);color:var(--ink);font:18px/1.5 "Hiragino Maru Gothic ProN","Hiragino Sans","Rounded Mplus 1c",sans-serif;touch-action:manipulation}
+#stage{position:fixed;inset:0;overflow:hidden;background:linear-gradient(#cfeaf8,#f2fafe)}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+video.blur{filter:blur(16px) saturate(.8)}
+video.hide{opacity:0}
+#layer{position:absolute;inset:0}
+.bub{position:absolute;border-radius:50%;
+ background:radial-gradient(circle at 32% 30%,rgba(255,255,255,.95) 0 7%,rgba(255,255,255,.35) 15%,rgba(175,222,255,.25) 55%,rgba(110,185,255,.5) 100%);
+ box-shadow:inset -6px -10px 18px rgba(70,140,220,.35),inset 4px 6px 12px rgba(255,255,255,.6),0 0 0 3px rgba(255,255,255,.85);
+ transition:box-shadow .8s,transform .8s,opacity .4s}
+.bub.h1{box-shadow:inset -6px -10px 18px rgba(70,140,220,.35),inset 4px 6px 12px rgba(255,255,255,.6),0 0 0 10px rgba(255,190,90,.8)}
+.bub.h2{transform:scale(1.15)}
+.bub.pop{transition:transform .4s ease-out,opacity .4s;transform:scale(1.4);opacity:0}
+.calm .bub.pop{transform:none}
+#dots{position:absolute;top:16px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:10px;max-width:70vw;padding:10px 16px;border-radius:40px;background:rgba(255,255,255,.75)}
+#dots i{width:26px;height:26px;border-radius:50%;border:3px solid var(--soft);background:#fff}
+#dots i.on{background:var(--accent);border-color:var(--accent)}
+.btn{font:inherit;border:0;border-radius:40px;background:#fff;color:var(--ink);min-height:64px;min-width:64px;padding:0 26px;font-size:22px;font-weight:700;box-shadow:0 4px 0 rgba(35,65,90,.18)}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(35,65,90,.18)}
+#end{position:absolute;left:20px;bottom:20px}
+#gear{position:absolute;right:16px;top:16px;width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.55);border:0;padding:0;display:grid;place-items:center}
+#gear svg{width:30px;height:30px;opacity:.55}
+#gear .ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--soft) var(--p,0%),transparent 0);-webkit-mask:radial-gradient(circle,transparent 26px,#000 27px);mask:radial-gradient(circle,transparent 26px,#000 27px)}
+#msg{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);background:#fff;border-radius:40px;padding:12px 34px;font-size:clamp(28px,5vw,44px);font-weight:700;white-space:nowrap;opacity:0;transition:opacity .4s}
+#msg.show{opacity:1}
+#note{position:absolute;top:96px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.9);border-radius:16px;padding:8px 16px;font-size:15px;max-width:90vw;text-align:center}
+.over{position:fixed;inset:0;display:grid;place-items:center;align-content:center;gap:28px;text-align:center;background:linear-gradient(#cfeaf8,#f2fafe)}
+.over h1{margin:0;font-size:clamp(36px,6vw,56px);line-height:1.1}
+.big{width:200px;height:200px;border-radius:50%;font-size:36px;background:var(--accent);color:#fff;box-shadow:0 8px 0 #d97a1d}
+.big:active{box-shadow:0 4px 0 #d97a1d}
+.over p{margin:0;font-size:28px;font-weight:700}
+.star{width:150px;height:150px}
+[hidden]{display:none!important}
+#settings{position:fixed;inset:0;background:#fff;overflow-y:auto;padding:24px max(4vw,16px) 48px;-webkit-user-select:auto;user-select:auto}
+#settings h2{margin:0 0 4px;font-size:28px}
+#settings h3{margin:28px 0 8px;font-size:20px}
+.row{display:grid;grid-template-columns:minmax(0,14em) minmax(0,1fr);gap:8px 16px;align-items:center;padding:10px 0;border-bottom:1px solid #e3edf3}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{font:inherit;font-size:18px;min-height:52px;min-width:84px;padding:0 16px;border-radius:14px;border:2px solid #b9d6e8;background:#fff;color:var(--ink)}
+.seg button.on{background:var(--soft);border-color:var(--soft);color:#fff;font-weight:700}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+table{border-collapse:collapse;width:100%;font-size:16px}
+th,td{padding:8px 6px;border-bottom:1px solid #e3edf3;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+.small{font-size:14px;color:#557}
+.scroll{overflow-x:auto}
+@media(max-width:600px){.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <video id="cam" playsinline muted autoplay></video>
+  <div id="layer"></div>
+  <div id="dots"></div>
+  <div id="note" hidden>カメラが つかえないので、ゆびで タッチして あそべます</div>
+  <div id="msg"></div>
+  <button id="end" class="btn">おしまい</button>
+  <button id="gear" aria-label="先生用の設定(長押し)"><span class="ring"></span>
+    <svg viewBox="0 0 24 24" fill="none" stroke="#23415a" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>
+  </button>
+</div>
+
+<div id="start" class="over">
+  <h1>さわって わろう</h1>
+  <button id="go" class="btn big">はじめる</button>
+</div>
+
+<div id="done" class="over" hidden>
+  <svg class="star" viewBox="0 0 100 100"><path d="M50 6l13 27 30 4-22 21 5 30-26-14-26 14 5-30L7 37l30-4z" fill="#ff9f43" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg>
+  <h1>できたね!</h1>
+  <p id="doneTxt"></p>
+  <button id="again" class="btn big">もういちど</button>
+</div>
+
+<div id="settings" hidden>
+  <div class="top"><h2>先生用の設定</h2><button id="close" class="btn" style="background:#5aa9d6;color:#fff">とじる</button></div>
+  <p class="small">設定はこのiPadの中だけに保存されます。カメラの映像は保存も送信もしません。</p>
+  <div id="opts"></div>
+  <h3>記録(名前は残しません)</h3>
+  <div class="scroll"><table id="rec"></table></div>
+  <p class="small">ヒント1=光る、2=声で「ここだよ」と大きくなる、3=手の近くへ動く</p>
+  <button id="clear" class="btn" style="margin-top:12px">記録を消す</button>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const DEF={count:10,max:1,size:'l',speed:'slow',sens:2,view:'normal',hint:true,tap:true,se:true,vol:0.5,voice:true,calm:false};
+let S=Object.assign({},DEF);
+try{Object.assign(S,JSON.parse(localStorage.getItem('bubbleSettings')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('bubbleSettings',JSON.stringify(S))}catch(e){}};
+let recs=[];
+try{recs=JSON.parse(localStorage.getItem('bubbleRecords')||'[]')||[]}catch(e){recs=[]}
+const saveRecs=()=>{try{localStorage.setItem('bubbleRecords',JSON.stringify(recs.slice(-50)))}catch(e){}};
+
+const video=$('#cam'),layer=$('#layer'),stage=$('#stage');
+let stream=null,camOK=false,ac=null;
+
+/* ---- カメラと動きの検出(端末の中だけで処理) ---- */
+const GW=64,GH=48;
+const cv=document.createElement('canvas');cv.width=GW;cv.height=GH;
+const cx=cv.getContext('2d',{willReadFrequently:true});
+let prev=null;const motion=new Uint8Array(GW*GH);
+
+async function startCam(){
+  if(stream)return true;
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
+    video.srcObject=stream;await video.play();camOK=true;
+  }catch(e){camOK=false;stream=null}
+  $('#note').hidden=camOK;prev=null;
+  return camOK;
+}
+function stopCam(){
+  if(stream){stream.getTracks().forEach(t=>t.stop())}
+  stream=null;video.srcObject=null;camOK=false;
+}
+function sense(){
+  if(!camOK||video.readyState<2)return;
+  cx.drawImage(video,0,0,GW,GH);
+  const d=cx.getImageData(0,0,GW,GH).data;
+  const th=[0,42,30,20][S.sens]||30;
+  const g=new Uint8Array(GW*GH);
+  for(let i=0;i<GW*GH;i++)g[i]=(d[i*4]*3+d[i*4+1]*6+d[i*4+2])/10;
+  if(prev)for(let i=0;i<g.length;i++)motion[i]=Math.abs(g[i]-prev[i])>th?1:0;
+  prev=g;
+}
+function toGrid(x,y){
+  const W=innerWidth,H=innerHeight,vw=video.videoWidth||640,vh=video.videoHeight||480;
+  const s=Math.max(W/vw,H/vh),ox=(W-vw*s)/2,oy=(H-vh*s)/2;
+  const vx=vw-(x-ox)/s,vy=(y-oy)/s;
+  return [vx/vw*GW,vy/vh*GH,s*vw/GW];
+}
+function motionAt(b){
+  const [gx,gy,k]=toGrid(b.x,b.y);const r=b.r/k;let n=0,m=0;
+  for(let j=Math.floor(gy-r);j<=gy+r;j++)for(let i=Math.floor(gx-r);i<=gx+r;i++){
+    if(i<0||j<0||i>=GW||j>=GH)continue;
+    const dx=i+.5-gx,dy=j+.5-gy;if(dx*dx+dy*dy>r*r)continue;
+    n++;m+=motion[j*GW+i];
+  }
+  return n?m/n:0;
+}
+
+/* ---- 音と声 ---- */
+function tone(f1,f2,at,len,v){
+  const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+at;
+  o.type='sine';o.frequency.setValueAtTime(f1,n);o.frequency.exponentialRampToValueAtTime(f2,n+len*.5);
+  g.gain.setValueAtTime(0.0001,n);g.gain.exponentialRampToValueAtTime(0.35*v+0.0001,n+.02);g.gain.exponentialRampToValueAtTime(0.0001,n+len);
+  o.connect(g).connect(ac.destination);o.start(n);o.stop(n+len+.05);
+}
+function blip(){if(S.se&&ac)tone(620,1050,0,.25,S.vol)}
+function chime(){if(S.se&&ac){tone(523,523,0,.4,S.vol);tone(659,659,.25,.4,S.vol);tone(784,784,.5,.6,S.vol)}}
+function say(t){
+  if(!S.voice||!window.speechSynthesis)return;
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';u.rate=.9;u.volume=Math.min(1,S.vol+.3);speechSynthesis.speak(u)}catch(e){}
+}
+let msgT=0;
+function show(t){const m=$('#msg');m.textContent=t;m.classList.add('show');clearTimeout(msgT);msgT=setTimeout(()=>m.classList.remove('show'),1600)}
+
+/* ---- あそび ---- */
+const SIZE={l:.13,m:.10,s:.075};
+let play=false,popped=0,tapN=0,bubs=[],hlog=[0,0,0,0],senseT=0,spawnT=0;
+const radius=()=>Math.min(innerWidth,innerHeight)*SIZE[S.size];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+function spawn(){
+  const r=radius(),W=innerWidth,H=innerHeight;let x,y,tries=0;
+  do{
+    const z=Math.random();
+    if(z<.4)x=W*.06+Math.random()*W*.26;
+    else if(z<.8)x=W*.68+Math.random()*W*.26;
+    else x=W*.3+Math.random()*W*.4;
+    y=z<.8?H*.2+Math.random()*H*.45:H*.18+Math.random()*H*.1;
+    x=clamp(x,r+16,W-r-16);y=clamp(y,r+100,H-r-110);tries++;
+  }while(tries<20&&bubs.some(b=>!b.dead&&Math.hypot(b.bx-x,b.by-y)<b.r+r+30));
+  const el=document.createElement('div');el.className='bub';
+  el.style.width=el.style.height=(r*2)+'px';
+  const b={el,r,bx:x,by:y,x,y,born:performance.now(),ph:Math.random()*6,lv:0,hit:0,dead:false,
+    tx:W/2+(x<W/2?-1:1)*W*.2,ty:H*.55};
+  el.onpointerdown=e=>{e.preventDefault();if(S.tap||!camOK)pop(b,true)};
+  layer.appendChild(el);bubs.push(b);
+}
+function fill(){
+  const live=bubs.filter(b=>!b.dead).length;
+  if(play&&live<S.max&&popped+live<S.count)spawn();
+}
+function hint(b){
+  if(b.lv===1)b.el.classList.add('h1');
+  if(b.lv===2){b.el.classList.add('h2');say('ここだよ')}
+}
+const PRAISE_HAND=['てで わったね!','じょうずに さわれたね!','パチン! われたね!'];
+const PRAISE_TAP=['ゆびで わったね!','タッチ できたね!'];
+function pop(b,tap){
+  if(b.dead||!play)return;
+  b.dead=true;popped++;if(tap)tapN++;hlog[b.lv]++;
+  b.el.classList.add('pop');setTimeout(()=>b.el.remove(),450);
+  blip();
+  const list=tap?PRAISE_TAP:PRAISE_HAND;const t=list[Math.floor(Math.random()*list.length)];
+  show(t);say(t);dots();
+  bubs=bubs.filter(x=>!x.dead||x===b);
+  if(popped>=S.count){setTimeout(finish,900)}
+  else{spawnT=performance.now()+1000}
+}
+function dots(){
+  $('#dots').innerHTML=Array.from({length:S.count},(_,i)=>'<i class="'+(i<popped?'on':'')+'"></i>').join('');
+}
+function loop(t){
+  if(!play)return;
+  requestAnimationFrame(loop);
+  if(spawnT&&t>spawnT){spawnT=0;fill()}
+  if(t-senseT>70){
+    senseT=t;sense();
+    if(camOK)for(const b of bubs){
+      if(b.dead||t-b.born<700)continue;
+      b.hit=motionAt(b)>.12?b.hit+1:0;
+      if(b.hit>=2)pop(b,false);
+    }
+  }
+  const amp=S.calm?0:({stop:0,slow:10,normal:28}[S.speed]||0);
+  for(const b of bubs){
+    if(b.dead)continue;
+    const age=(t-b.born)/1000;
+    if(S.hint){const lv=age>22?3:age>15?2:age>8?1:0;if(lv>b.lv){b.lv=lv;hint(b)}}
+    if(b.lv>=3){b.bx+=(b.tx-b.bx)*.015;b.by+=(b.ty-b.by)*.015}
+    b.x=b.bx+Math.sin(age*.8+b.ph)*amp;b.y=b.by+Math.cos(age*.6+b.ph)*amp*.6;
+    b.el.style.left=(b.x-b.r)+'px';b.el.style.top=(b.y-b.r)+'px';
+  }
+}
+function applyView(){
+  video.className=S.view==='blur'?'blur':S.view==='hide'?'hide':'';
+  stage.classList.toggle('calm',!!S.calm);
+}
+async function begin(){
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){ac=null}
+  try{if(window.speechSynthesis)speechSynthesis.speak(new SpeechSynthesisUtterance(''))}catch(e){}
+  $('#start').hidden=true;$('#done').hidden=true;
+  applyView();
+  layer.innerHTML='';bubs=[];popped=0;tapN=0;hlog=[0,0,0,0];dots();
+  await startCam();
+  play=true;spawnT=0;
+  for(let i=0;i<S.max;i++)fill();
+  say('しゃぼんだまを さわってね');
+  requestAnimationFrame(loop);
+}
+function record(done){
+  if(popped===0&&!done)return;
+  recs.push({d:Date.now(),n:popped,g:S.count,tap:tapN,h:hlog.slice(),done});saveRecs();
+}
+function finish(){
+  if(!play)return;
+  play=false;record(true);stopCam();
+  layer.innerHTML='';bubs=[];
+  $('#doneTxt').textContent=popped+'こ われたよ';
+  $('#done').hidden=false;chime();say('できたね! ぜんぶ われたね');
+}
+function quit(){
+  if(play){play=false;record(false)}
+  stopCam();layer.innerHTML='';bubs=[];
+  try{speechSynthesis.cancel()}catch(e){}
+  $('#done').hidden=true;$('#start').hidden=false;
+}
+$('#go').onclick=begin;
+$('#again').onclick=begin;
+$('#end').onclick=quit;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)quit()});
+
+/* ---- 先生用:長押しで開く ---- */
+const gear=$('#gear'),ring=gear.querySelector('.ring');let pressT=0,pressRAF=0;
+function pressStart(e){
+  e.preventDefault();const t0=performance.now();
+  const step=()=>{const p=Math.min(1,(performance.now()-t0)/1500);ring.style.setProperty('--p',(p*100)+'%');
+    if(p>=1){pressEnd();openSettings()}else pressRAF=requestAnimationFrame(step)};
+  pressRAF=requestAnimationFrame(step);
+}
+function pressEnd(){cancelAnimationFrame(pressRAF);ring.style.setProperty('--p','0%')}
+gear.addEventListener('pointerdown',pressStart);
+['pointerup','pointerleave','pointercancel'].forEach(ev=>gear.addEventListener(ev,pressEnd));
+[$('#start'),$('#done')].forEach(o=>o.appendChild(gear.cloneNode(true)));
+document.querySelectorAll('#start #gear,#done #gear').forEach(g=>{
+  g.removeAttribute('id');g.style.cssText='position:fixed;right:16px;top:16px;width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.55);border:0;padding:0;display:grid;place-items:center';
+  const rg=g.querySelector('.ring');let raf=0;
+  const end=()=>{cancelAnimationFrame(raf);rg.style.setProperty('--p','0%')};
+  g.addEventListener('pointerdown',e=>{e.preventDefault();const t0=performance.now();
+    const step=()=>{const p=Math.min(1,(performance.now()-t0)/1500);rg.style.setProperty('--p',(p*100)+'%');
+      if(p>=1){end();openSettings()}else raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)});
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>g.addEventListener(ev,end));
+});
+
+const OPTS=[
+  ['count','出題数',[[5,'5こ'],[10,'10こ'],[15,'15こ']]],
+  ['max','一度に出る数',[[1,'1こ'],[2,'2こ'],[3,'3こ']]],
+  ['size','シャボン玉の大きさ',[['l','大'],['m','中'],['s','小']]],
+  ['speed','シャボン玉の動き',[['stop','止まる'],['slow','ゆっくり'],['normal','ふつう']]],
+  ['sens','反応のしやすさ',[[3,'よく反応'],[2,'ふつう'],[1,'ひかえめ']]],
+  ['view','カメラ映像',[['normal','そのまま'],['blur','ぼかす'],['hide','うつさない']]],
+  ['hint','ヒント',[[true,'あり'],[false,'なし']]],
+  ['tap','指のタッチでも割れる',[[true,'はい'],[false,'いいえ']]],
+  ['se','効果音',[[true,'オン'],[false,'オフ']]],
+  ['vol','音量',[[0.2,'小'],[0.5,'中'],[0.9,'大']]],
+  ['voice','声でほめる',[[true,'オン'],[false,'オフ']]],
+  ['calm','動きをひかえめに',[[false,'いいえ'],[true,'はい']]]
+];
+function renderOpts(){
+  $('#opts').innerHTML=OPTS.map(([k,label,vals],oi)=>
+    '<div class="row"><div>'+label+'</div><div class="seg">'+
+    vals.map(([v,t],vi)=>'<button data-o="'+oi+'" data-v="'+vi+'" class="'+(S[k]===v?'on':'')+'">'+t+'</button>').join('')+
+    '</div></div>').join('');
+}
+$('#opts').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const o=OPTS[+b.dataset.o];S[o[0]]=o[2][+b.dataset.v][0];save();renderOpts();
+});
+const pad=n=>String(n).padStart(2,'0');
+function renderRec(){
+  const head='<tr><th>日時</th><th>割った数</th><th>うちタッチ</th><th>ヒントなし</th><th>1</th><th>2</th><th>3</th><th>最後まで</th></tr>';
+  if(!recs.length){$('#rec').innerHTML=head+'<tr><td colspan="8" style="text-align:left">まだ記録はありません</td></tr>';return}
+  $('#rec').innerHTML=head+recs.slice().reverse().map(r=>{
+    const d=new Date(r.d);const h=r.h||[0,0,0,0];
+    return '<tr><td>'+(d.getMonth()+1)+'/'+d.getDate()+' '+d.getHours()+':'+pad(d.getMinutes())+'</td><td>'+(+r.n)+'/'+(+r.g)+'</td><td>'+(+r.tap)+'</td><td>'+(+h[0])+'</td><td>'+(+h[1])+'</td><td>'+(+h[2])+'</td><td>'+(+h[3])+'</td><td>'+(r.done?'○':'途中')+'</td></tr>';
+  }).join('');
+}
+let clearArm=false;
+$('#clear').onclick=()=>{
+  if(!clearArm){clearArm=true;$('#clear').textContent='もう一度押すと消えます';return}
+  recs=[];saveRecs();renderRec();clearArm=false;$('#clear').textContent='記録を消す';
+};
+function openSettings(){
+  quit();renderOpts();renderRec();clearArm=false;$('#clear').textContent='記録を消す';
+  $('#settings').hidden=false;
+}
+$('#close').onclick=()=>{$('#settings').hidden=true;$('#start').hidden=false};
+dots();
+}
+</script>
+</body>
+</html>
